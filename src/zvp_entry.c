@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "zvp_runtime.h"
+#include "hal/zvp_hal.h"
 #include "zvp_module.h"
 #include "zvp_capture_probe.h"
 #include "zvp_pb_focus.h"
@@ -1638,6 +1639,7 @@ __attribute__((constructor))
 static void zvp_on_preload_init(void)
 {
     memset(&g_rt, 0, sizeof(g_rt));
+    g_rt.battery_percent = -1;
     /* 拨盘事件队列须在任何输入线程推送之前完成槽位序号初始化 */
     zvp_mode_dial_queue_init(&g_rt.mode_dial_events);
     g_rt.boot_start_ms = zvp_monotonic_ms();
@@ -2037,11 +2039,50 @@ static void drain_keylog(void)
     }
 }
 
+/* 外部供电电量浮窗：周期读取电源模型
+ *   - 外部 USB-C 供电判定：model 0x84 / info 1 / key 0x101（0=无,1=USB数据口,2=外部电源）
+ *   - 电池百分比：        model 7    / info 1 / key 0x10c
+ * 仅在值变化时才重刷浮窗。 */
+static void zvp_battery_poll_tick(uint64_t now)
+{
+    static uint64_t last_ms = 0u;
+    if (last_ms != 0u && (now - last_ms) < 1000u) {
+        return;
+    }
+    last_ms = now;
+
+    int usb_type = -1;
+    int pct = -1;
+    bool ok_u = zvp_hal_model_query_int(0x84, 1, 0x101ul, &usb_type);
+    bool ok_p = zvp_hal_model_query_int(7, 1, 0x10cul, &pct);
+
+    bool changed = false;
+    if (ok_u) {
+        bool ext = (usb_type >= 2);
+        if (ext != g_rt.battery_external_power) {
+            g_rt.battery_external_power = ext;
+            changed = true;
+        }
+    }
+    if (ok_p && pct >= 0 && pct <= 100) {
+        if (pct != g_rt.battery_percent) {
+            g_rt.battery_percent = pct;
+            changed = true;
+        }
+    }
+    if (changed) {
+        zvp_logf("[bat_ovr] ext=%d pct=%d", g_rt.battery_external_power ? 1 : 0,
+                 g_rt.battery_percent);
+        zvp_ui_sync_overlay(&g_rt.ui);
+    }
+}
+
 static void runtime_on_animate_at(uint64_t now)
 {
     if (!g_rt.plugin_active) {
         return;
     }
+    zvp_battery_poll_tick(now);
 
     /* 0. 在 UI 主线程安全打印左缘触控/门禁诊断日志（限前 30 条左/右缘 DOWN 或 OPEN_LUT_DRAWER） */
     static uint32_t s_ed_logs = 0u;
@@ -2308,10 +2349,13 @@ static void runtime_on_animate_at(uint64_t now)
 #else
     bool safety_toast_active = false;
 #endif
+    bool battery_overlay_active = !g_rt.input.menu_visible && !g_rt.input.lut_drawer_open &&
+                                  g_rt.battery_external_power && g_rt.battery_percent >= 0;
     bool overlay_active = zvp_input_has_active_overlay(&g_rt.input) || safety_toast_active ||
                           zvp_pb_focus_is_active();
+    bool any_display_active = overlay_active || battery_overlay_active;
     bool aspect_active = zvp_aspect_should_display(&g_rt.aspect, g_rt.input.menu_visible);
-    if ((overlay_active || aspect_active) && g_rt.lvgl.initialized) {
+    if ((any_display_active || aspect_active) && g_rt.lvgl.initialized) {
         static uint64_t s_last_static_lvgl_ms = 0u;
         bool run_lvgl = overlay_active || aspect_need_sync || flip_pending || drained_touch || had_key_nav ||
                         (s_last_static_lvgl_ms == 0u || (now - s_last_static_lvgl_ms) >= 100u);

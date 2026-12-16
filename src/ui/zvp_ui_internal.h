@@ -304,6 +304,11 @@ void zvp_ui_overlay_lut_drawer_reset_state(void);
 void zvp_ui_overlay_pb_focus_build(zvp_ui_t *ui, lv_obj_t *scr);
 void zvp_ui_overlay_pb_focus_sync(zvp_ui_t *ui, bool show, int x, int y, int w, int h);
 
+/* 外部供电电量浮窗（覆盖原厂电池图标位置） */
+void zvp_ui_overlay_battery_build(zvp_ui_t *ui, lv_obj_t *scr);
+void zvp_ui_overlay_battery_refresh(zvp_ui_t *ui, const zvp_runtime_t *rt);
+void zvp_ui_overlay_battery_sync(zvp_ui_t *ui, bool show, const zvp_runtime_t *rt);
+
 void zvp_ui_lut_trigger_preview_slot(zvp_runtime_t *rt, uint32_t sel,
                                      bool flush_now, const char *src);
 void zvp_ui_sound_trigger_step(int delta, const char *src);

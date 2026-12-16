@@ -262,6 +262,7 @@ void zvp_ui_build(zvp_ui_t *ui)
     zvp_ui_overlay_palette_build(ui, ui->scr);
     zvp_ui_overlay_lut_drawer_build(ui, ui->scr);
     zvp_ui_overlay_pb_focus_build(ui, ui->scr);
+    zvp_ui_overlay_battery_build(ui, ui->scr);
 
     ui->active_page = ZVP_PAGE_DISPLAY;
     ui->built = true;
@@ -323,6 +324,9 @@ void zvp_ui_refresh(zvp_ui_t *ui)
         }
         if (rt->input.lut_drawer_open) {
             zvp_ui_overlay_lut_drawer_refresh(ui, rt);
+        }
+        if (rt->battery_external_power) {
+            zvp_ui_overlay_battery_refresh(ui, rt);
         }
 #if ZVP_FEAT_FOCUS_BRACKET
         if (zvp_fb_is_running(&rt->fb) && k_page_ops[ZVP_PAGE_TOOLS]->refresh) {
@@ -449,10 +453,12 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
 
     bool show_aspect = zvp_aspect_should_display(&rt->aspect,
                                                  (show_menu && !ui->workbench_mode) || show_drawer);
+    bool show_batt = (!show_menu && !show_drawer && rt->battery_external_power &&
+                      rt->battery_percent >= 0);
 
     bool need_overlay = show_menu || show_drawer || show_mini || show_pal || show_pal_picker ||
                         show_aspect || show_toast || show_pb_focus || show_fb_hud || show_fbrk_hud ||
-                        show_dexp_hud || show_dexp_ghost;
+                        show_dexp_hud || show_dexp_ghost || show_batt;
     /* 虚拟模式拨盘浮层：菜单关闭时单独显示（不需要构建整套菜单页） */
     bool show_dial = (!show_menu) && rt->input.mode_dial_visible;
     static bool s_was_overlay = false;
@@ -465,7 +471,7 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
             if (rt->lvgl.initialized && !ui->built) {
                 if (show_menu || show_drawer || show_mini || show_pal ||
                     show_aspect || show_toast || show_fb_hud || show_fbrk_hud ||
-                    show_dexp_hud || show_dexp_ghost) {
+                    show_dexp_hud || show_dexp_ghost || show_batt) {
                     zvp_ui_build(ui);
                 } else if (need_overlay) {
                     zvp_ui_overlay_pb_focus_build(ui, lv_screen_active());
@@ -482,6 +488,7 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
                 zvp_ui_overlay_palette_sync(ui, show_pal, show_pal_picker);
                 zvp_ui_overlay_lut_drawer_sync(ui, rt, show_drawer);
                 zvp_ui_overlay_pb_focus_sync(ui, show_pb_focus, pb_x, pb_y, pb_w, pb_h);
+                zvp_ui_overlay_battery_sync(ui, show_batt, rt);
                 for (int i = 0; i < (int)ZVP_PAGE_COUNT; ++i) {
                     if (k_page_ops[i]->sync_overlay) {
                         k_page_ops[i]->sync_overlay(ui, rt);
@@ -541,6 +548,7 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
             zvp_ui_overlay_palette_sync(ui, false, false);
             zvp_ui_overlay_lut_drawer_sync(ui, rt, false);
             zvp_ui_overlay_pb_focus_sync(ui, false, 0, 0, 0, 0);
+            zvp_ui_overlay_battery_sync(ui, false, rt);
             for (int i = 0; i < (int)ZVP_PAGE_COUNT; ++i) {
                 if (k_page_ops[i]->sync_overlay) {
                     k_page_ops[i]->sync_overlay(ui, rt);

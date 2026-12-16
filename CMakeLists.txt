@@ -211,6 +211,7 @@ if(NOT ZVP_BUILD_HOST_TESTS)
         src/ui/overlay_palette.c
         src/ui/overlay_mini_shutter.c
         src/ui/overlay_pb_focus.c
+        src/ui/overlay_battery.c
         src/zvp_fopen_hook.c
         src/zvp_capture_probe.c
         src/zvp_modules.c

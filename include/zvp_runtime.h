@@ -395,6 +395,9 @@ typedef struct zvp_runtime {
     uint64_t last_lut_restore_ms;
     bool shutter_sound_enabled;
     bool mini_widget_enabled;
+    /* 外部 USB-C 供电时原厂隐藏电池图标：插件在右上角浮窗补显电量 */
+    bool battery_external_power;
+    int  battery_percent;    /* 0..100，-1 表示未读到 */
     bool native_menu_touch_enabled;
     bool pb_focus_enabled;   /* 回放对焦框总开关（默认开启，随 prefs 持久化） */
     uint64_t last_shutter_trig_ms;
