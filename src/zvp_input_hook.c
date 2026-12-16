@@ -807,6 +807,26 @@ uint32_t zvp_input_process_key(zvp_input_state_t *st,
         return act;
     }
 
+    /* 半按快门(S1)：插件菜单/抽屉打开时顺手关闭，但绝不置 CONSUME_SYS——
+     * 照常透传原厂完成对焦（与虚拟拨盘"快门按下只取消"同一惯例）。 */
+    if (is_press) {
+        uint32_t s1_base = keycode & ~0xFu;
+        if ((s1_base == 0x15010020u || s1_base == 0x15010230u) &&
+            (st->menu_visible || st->lut_drawer_open)) {
+            uint32_t act = ZVP_ACT_NONE;
+            if (st->menu_visible) {
+                st->menu_visible = false;
+                act |= ZVP_ACT_CLOSE_MENU;
+            }
+            if (st->lut_drawer_open) {
+                st->lut_drawer_open = false;
+                st->lut_ruler_active = false;
+                act |= ZVP_ACT_CLOSE_LUT_DRAWER;
+            }
+            return act; /* 不含 CONSUME_SYS：半按照常透传原厂对焦 */
+        }
+    }
+
     bool ui_active = st->menu_visible || st->lut_drawer_open;
 
     if (keycode == ZVP_KEY_C1_DEFOCUS_AUX) {
