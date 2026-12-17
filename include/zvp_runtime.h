@@ -495,6 +495,11 @@ typedef struct zvp_runtime {
 #endif
     bool shutter_sound_enabled;
     bool mini_widget_enabled;
+    /* 外部 USB-C 供电时原厂隐藏电池图标：插件在右上角浮窗补显电量与供电档位 */
+    bool battery_external_power;
+    int  battery_src;        /* 0=电池供电, 1=USB数据口, 2=外部电源(PD) */
+    int  battery_percent;    /* 0..100，-1 表示未读到 */
+    int  battery_charge_state; /* 0=未知,1=掉电,2=维持,3=慢充,4=快充（按电量变化率推断，非精确瓦数） */
     bool native_menu_touch_enabled;
     bool pb_focus_enabled;   /* 回放对焦框总开关（默认开启，随 prefs 持久化） */
 #if ZVP_FEAT_SOUND

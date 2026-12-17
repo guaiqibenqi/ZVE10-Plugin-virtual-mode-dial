@@ -432,6 +432,7 @@ if(NOT ZVP_BUILD_HOST_TESTS)
         src/ui/zvp_ui_widgets.c
         src/ui/zvp_ui_shell.c
         src/ui/page_zoom_lever.c
+        src/ui/overlay_battery.c
         ${ZVP_UI_FEATURE_SOURCES}
         src/ui/page_settings.c
         src/zvp_fopen_hook.c
