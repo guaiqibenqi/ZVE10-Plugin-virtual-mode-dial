@@ -27,6 +27,11 @@ static const zvp_ui_page_ops_t *const k_page_ops[ZVP_PAGE_COUNT] = {
 #endif
     &g_zvp_ui_page_control,
     &g_zvp_ui_page_system,
+#if ZVP_FEAT_GAME
+    &g_zvp_ui_page_game,
+#else
+    NULL,
+#endif
 };
 
 static bool s_submode = false;
@@ -80,6 +85,17 @@ static void on_tab_clicked(lv_event_t *e)
     }
     zvp_ui_switch_page(&rt->ui, page);
     if (page < ZVP_PAGE_COUNT && rt->ui.tab_btns[page]) {
+#if ZVP_FEAT_GAME
+        /* 游戏页：点开标签即把焦点交给游戏区，方向键/OK 可立即操作 */
+        if (page == ZVP_PAGE_GAME && k_page_ops[page] &&
+            k_page_ops[page]->get_initial_focus) {
+            lv_obj_t *ini = k_page_ops[page]->get_initial_focus();
+            if (ini) {
+                zvp_ui_set_focus_obj(&rt->ui, ini);
+                return;
+            }
+        }
+#endif
         zvp_ui_set_focus_obj(&rt->ui, rt->ui.tab_btns[page]);
     }
 }
@@ -168,6 +184,11 @@ void zvp_ui_build(zvp_ui_t *ui)
         ZVP_TR("工具", "Tools", "Công", "ツール", "เครื่องมือ", "Alat", "工具"),
         ZVP_TR("操控", "Control", "Phím", "操作", "ควบคุม", "Kontrol", "操控"),
         ZVP_TR("系统", "System", "Hệ", "システム", "ระบบ", "Sistem", "系統"),
+#if ZVP_FEAT_GAME
+        ZVP_TR("方块", "Game", "Game", "ブロック", "เกม", "Game", "方塊"),
+#else
+        "",
+#endif
     };
 
     s_submode = false;
@@ -215,6 +236,17 @@ void zvp_ui_build(zvp_ui_t *ui)
     init_vis_pages();
     int tab_w = (s_vis_page_cnt <= 3) ? 140 : ((s_vis_page_cnt == 4) ? 120 : 100);
     int tab_step = (s_vis_page_cnt <= 3) ? 148 : ((s_vis_page_cnt == 4) ? 124 : 102);
+    int tab_x0 = 14;
+    int tab_ind_pad = 14;
+    const lv_font_t *tab_font = &zvp_font_zh20;
+    if (s_vis_page_cnt >= 6) {
+        /* 6 页标签（含「方块」游戏页）：压缩宽度为右侧关闭按钮留出空间 */
+        tab_w = 84;
+        tab_step = 86;
+        tab_x0 = 8;
+        tab_ind_pad = 12;
+        tab_font = &zvp_font_zh18;
+    }
 
     for (int i = 0; i < (int)ZVP_PAGE_COUNT; ++i) {
         ui->tab_btns[i] = NULL;
@@ -225,7 +257,7 @@ void zvp_ui_build(zvp_ui_t *ui)
     for (int v = 0; v < s_vis_page_cnt; ++v) {
         int i = (int)s_vis_pages[v];
         lv_obj_t *tb = lv_button_create(ui->m1_topbar);
-        lv_obj_set_pos(tb, 14 + v * tab_step, 6);
+        lv_obj_set_pos(tb, tab_x0 + v * tab_step, 6);
         lv_obj_set_size(tb, tab_w, 48);
         lv_obj_set_style_bg_color(tb, ZVP_COLOR_BG_BLACK, 0);
         lv_obj_set_style_bg_opa(tb, LV_OPA_TRANSP, 0);
@@ -239,12 +271,12 @@ void zvp_ui_build(zvp_ui_t *ui)
         zvp_ui_apply_focus_ring(tb);
         lv_obj_add_event_cb(tb, on_tab_clicked, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
 
-        lv_obj_t *lbl = zvp_ui_make_label(tb, k_tab_labels[i], &zvp_font_zh20, ZVP_COLOR_TEXT_SUB);
+        lv_obj_t *lbl = zvp_ui_make_label(tb, k_tab_labels[i], tab_font, ZVP_COLOR_TEXT_SUB);
         lv_obj_center(lbl);
 
         lv_obj_t *ind = lv_obj_create(tb);
-        lv_obj_set_pos(ind, 14, 45);
-        lv_obj_set_size(ind, tab_w - 28, 3);
+        lv_obj_set_pos(ind, tab_ind_pad, 45);
+        lv_obj_set_size(ind, tab_w - tab_ind_pad * 2, 3);
         lv_obj_set_style_bg_color(ind, ZVP_COLOR_FOCUS_AMBER, 0);
         lv_obj_set_style_bg_opa(ind, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(ind, 0, 0);

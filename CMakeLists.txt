@@ -50,6 +50,7 @@ option(ZVP_FEAT_FILE_SHARE "启用无线文件共享模块 (HTTP 扫码相册 / 
 option(ZVP_FEAT_VIDEO_META "启用录像元数据 Sidecar JSON 输出 (依赖 ZVP_FEAT_ZOOM_LEVER)" ON)
 option(ZVP_FEAT_FILTER_LOG "启用拍照滤镜记录模块 (记录 DSC 文件名与滤镜映射)" ON)
 option(ZVP_FEAT_REC_LOCK "启用录像自动锁定 AWB/AE 与手动 AWB 锁定模块" ON)
+option(ZVP_FEAT_GAME "启用内置「打方块」小游戏页" ON)
 option(ZVP_FEAT_CRAW "启用 2K/HD 30P 硬件 cRAW 与 USB 外录模块" OFF)
 option(ZVP_FEAT_WIFI_SHELL "启用 Wi-Fi Debug Shell 无线调试服务 (TCP 9023)" OFF)
 
@@ -87,6 +88,7 @@ set(ZVP_ALL_FEATURES
     VIDEO_META
     FILTER_LOG
     REC_LOCK
+    GAME
     CRAW
     WIFI_SHELL
 )
@@ -303,6 +305,9 @@ endif()
 if(ZVP_EFF_FEAT_REC_LOCK)
     list(APPEND ZVP_LOGIC_SOURCES src/zvp_rec_lock.c)
 endif()
+if(ZVP_EFF_FEAT_GAME)
+    list(APPEND ZVP_LOGIC_SOURCES src/zvp_game.c)
+endif()
 if(ZVP_EFF_FEAT_CRAW)
     list(APPEND ZVP_LOGIC_SOURCES
         src/zvp_craw.c
@@ -485,6 +490,9 @@ if(NOT ZVP_BUILD_HOST_TESTS)
             src/ui/page_share.c
         )
     endif()
+    if(ZVP_EFF_FEAT_GAME)
+        list(APPEND ZVP_UI_FEATURE_SOURCES src/ui/page_game.c)
+    endif()
 
     add_library(zve10plugin SHARED
         ${ZVP_LOGIC_SOURCES}
@@ -664,6 +672,14 @@ if(ZVP_BUILD_HOST_TESTS)
     add_test(NAME zvp_logic_tests COMMAND test_zvp_logic)
     # The WAV round-trip part of this test opens assets/sounds relative to the cwd.
     set_tests_properties(zvp_logic_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+    if(ZVP_EFF_FEAT_GAME)
+        add_executable(test_zvp_game tests/test_zvp_game.c src/zvp_game.c)
+        target_include_directories(test_zvp_game PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+        target_compile_options(test_zvp_game PRIVATE -Wall -Wextra -Werror)
+        target_link_libraries(test_zvp_game PRIVATE m)
+        add_test(NAME zvp_game_tests COMMAND test_zvp_game)
+    endif()
 
     # --- wireless-share web page (web/ -> include/zvp_share_web.h) ---------------
     find_package(Python3 QUIET COMPONENTS Interpreter)

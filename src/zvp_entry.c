@@ -2815,6 +2815,10 @@ static void runtime_on_animate_at(uint64_t now)
 
     process_sound_resume_if_needed(now);
 
+#if ZVP_FEAT_GAME
+    zvp_ui_game_tick(&g_rt, now);
+#endif
+
     bool aspect_need_sync = false;
 #if ZVP_FEAT_ASPECT
     if (g_rt.aspect_hw_dirty) {

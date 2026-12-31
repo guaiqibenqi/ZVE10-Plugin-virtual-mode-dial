@@ -327,6 +327,7 @@ typedef enum {
     ZVP_PAGE_TOOLS,
     ZVP_PAGE_CONTROL,
     ZVP_PAGE_SYSTEM,
+    ZVP_PAGE_GAME,
     ZVP_PAGE_COUNT
 } zvp_ui_page_t;
 
@@ -399,6 +400,10 @@ void zvp_ui_prepare_mode_dial(zvp_ui_t *ui);
 #endif
 bool zvp_ui_handle_nav_key(zvp_ui_t *ui, uint32_t act_mask);
 void zvp_ui_reset_state(zvp_ui_t *ui);
+#if ZVP_FEAT_GAME
+/* 打方块小游戏逐帧推进（仅菜单打开且处于游戏页时有效；其余时刻自动暂停） */
+void zvp_ui_game_tick(zvp_runtime_t *rt, uint64_t now_ms);
+#endif
 
 /* ============================================================================
  * 全局运行时入口容器 (zvp_entry.c)

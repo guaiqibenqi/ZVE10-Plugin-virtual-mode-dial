@@ -1246,6 +1246,13 @@ uint32_t zvp_input_process_key(zvp_input_state_t *st,
         return ZVP_ACT_NONE;
     }
 
+    /* 方向键按住状态：供菜单内小游戏等需要连续移动的页面使用（与菜单导航动作并行，不改变原返回值） */
+    if (keycode == ZVP_KEY_LEFT || keycode == ZVP_KEY_LEGACY_LEFT) {
+        st->nav_left_down = is_press;
+    } else if (keycode == ZVP_KEY_RIGHT || keycode == ZVP_KEY_LEGACY_RIGHT) {
+        st->nav_right_down = is_press;
+    }
+
     /* 电源开关/关机键最高优先级直通系统：菜单/抽屉开启时顺手关闭并刷盘配置，绝不置位 CONSUME_SYS */
     if (zvp_input_is_power_keycode(keycode)) {
         uint32_t act = ZVP_ACT_NONE;

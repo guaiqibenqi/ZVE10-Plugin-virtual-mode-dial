@@ -377,6 +377,9 @@ typedef struct zvp_mode_dial_lever {
 typedef struct zvp_input_state {
     zvp_c1_mode_t c1_mode;
     bool menu_visible;
+    /* 菜单打开时方向键按住状态（游戏页连续移动挡板；松开即清） */
+    bool nav_left_down;
+    bool nav_right_down;
     bool lut_drawer_open;
     bool native_ui_open;
     bool palette_active;

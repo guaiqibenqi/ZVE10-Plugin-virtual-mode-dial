@@ -218,6 +218,9 @@ extern const zvp_ui_page_ops_t g_zvp_ui_page_tools;
 #endif
 extern const zvp_ui_page_ops_t g_zvp_ui_page_control;
 extern const zvp_ui_page_ops_t g_zvp_ui_page_system;
+#if ZVP_FEAT_GAME
+extern const zvp_ui_page_ops_t g_zvp_ui_page_game;
+#endif
 
 /* 二级子页与透明工作台接口 */
 #if ZVP_FEAT_SAFETY_SHUTTER
