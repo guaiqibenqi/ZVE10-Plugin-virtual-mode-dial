@@ -1,0 +1,51 @@
+name: Quick Full ZH Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Init LVGL submodule
+        run: git submodule update --init --depth 1 third_party/lvgl
+      - name: Install ARM soft-float toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-arm-linux-gnueabi g++-arm-linux-gnueabi cmake ninja-build python3-pyelftools
+      - name: Host tests (FULL + CRAW, zh)
+        run: |
+          cmake -G Ninja -B build-host -DZVP_BUILD_HOST_TESTS=ON \
+            -DZVP_PROFILE=FULL -DZVP_FEAT_CRAW=ON \
+            -DZVP_LANG_EN=OFF -DZVP_LANG_VI=OFF -DZVP_LANG_JA=OFF \
+            -DZVP_LANG_TH=OFF -DZVP_LANG_ID=OFF -DZVP_LANG_TW=OFF
+          cmake --build build-host -j"$(nproc)"
+          ctest --test-dir build-host --output-on-failure
+      - name: Cross-compile zve10plugin
+        run: |
+          cmake -G Ninja -B build-arm -DCMAKE_TOOLCHAIN_FILE=cmake/zve10_arm_soft.cmake \
+            -DZVP_PROFILE=FULL -DZVP_FEAT_CRAW=ON \
+            -DZVP_LANG_EN=OFF -DZVP_LANG_VI=OFF -DZVP_LANG_JA=OFF \
+            -DZVP_LANG_TH=OFF -DZVP_LANG_ID=OFF -DZVP_LANG_TW=OFF
+          cmake --build build-arm --target zve10plugin -j"$(nproc)"
+          python3 tools/verify_elf_abi.py build-arm/libzve10plugin.so
+      - name: Package artifact
+        run: |
+          mkdir -p artifact
+          cp build-arm/libzve10plugin.so artifact/libzve10plugin.so
+          {
+            echo "Commit: $(git rev-parse HEAD)"
+            stat -c 'Size: %s' artifact/libzve10plugin.so
+            sha256sum artifact/libzve10plugin.so
+          } > artifact/build_info.txt
+          cat artifact/build_info.txt
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-full-zh
+          path: artifact/*
